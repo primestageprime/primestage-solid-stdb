@@ -67,12 +67,29 @@ export function useTable<TableDef extends TypedTableDef>(
 
     if (!active || !connection) return;
 
+    // The SDK fires one row callback per row — including the initial
+    // subscription apply and bulk replaces, where thousands arrive in one
+    // synchronous burst. Publishing a fresh snapshot per callback makes every
+    // downstream memo rerun per row (O(n²)). Instead, coalesce: schedule ONE
+    // snapshot per microtask, after the whole burst has been applied.
+    let disposed = false;
+    let snapshotQueued = false;
+    const scheduleSnapshot = () => {
+      if (snapshotQueued) return;
+      snapshotQueued = true;
+      queueMicrotask(() => {
+        snapshotQueued = false;
+        if (disposed) return;
+        setRows(computeSnapshot());
+      });
+    };
+
     // Set up subscription
     const handle = connection
       .subscriptionBuilder()
       .onApplied(() => {
         setIsReady(true);
-        setRows(computeSnapshot());
+        scheduleSnapshot();
       })
       .subscribe(querySql);
 
@@ -83,13 +100,13 @@ export function useTable<TableDef extends TypedTableDef>(
     const onInsert = (_ctx: any, row: any) => {
       if (whereExpr && !evaluateBooleanExpr(whereExpr, row)) return;
       callbacks?.onInsert?.(row);
-      setRows(computeSnapshot());
+      scheduleSnapshot();
     };
 
     const onDelete = (_ctx: any, row: any) => {
       if (whereExpr && !evaluateBooleanExpr(whereExpr, row)) return;
       callbacks?.onDelete?.(row);
-      setRows(computeSnapshot());
+      scheduleSnapshot();
     };
 
     const onUpdate = (_ctx: any, oldRow: any, newRow: any) => {
@@ -103,7 +120,7 @@ export function useTable<TableDef extends TypedTableDef>(
       } else {
         callbacks?.onUpdate?.(oldRow, newRow);
       }
-      setRows(computeSnapshot());
+      scheduleSnapshot();
     };
 
     table.onInsert(onInsert);
@@ -111,6 +128,7 @@ export function useTable<TableDef extends TypedTableDef>(
     table.onUpdate?.(onUpdate);
 
     onCleanup(() => {
+      disposed = true;
       handle.unsubscribe();
       table.removeOnInsert(onInsert);
       table.removeOnDelete(onDelete);

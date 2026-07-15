@@ -15,7 +15,8 @@ export interface SpacetimeDBContextValue {
   isActive: () => boolean;
 }
 
-const SpacetimeDBContext = createContext<SpacetimeDBContextValue>();
+// Exported so tests can provide a fake connection without a real websocket.
+export const SpacetimeDBContext = createContext<SpacetimeDBContextValue>();
 
 export function useSpacetimeDBContext(): SpacetimeDBContextValue {
   const ctx = useContext(SpacetimeDBContext);
