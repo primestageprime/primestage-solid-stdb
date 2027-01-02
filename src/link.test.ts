@@ -151,6 +151,16 @@ describe("createLink", () => {
     expect(s.server.attempts.map((a) => a.seen.token)).toEqual(["second"]);
   });
 
+  test("a slow first answer is waited for: the timeout covers only getting connected", async () => {
+    const s = setup();
+    s.link.start();
+    await flush();
+    s.server.last().connect();
+    await vi.advanceTimersByTimeAsync(40_000);
+    s.server.last().apply();
+    expect([s.link.status(), s.server.attempts.length]).toEqual(["live", 1]);
+  });
+
   test("a live connection never times out", async () => {
     const s = setup();
     s.link.start();

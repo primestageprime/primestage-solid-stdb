@@ -19,6 +19,8 @@ export interface SpacetimeDBContextValue {
   identity: () => Identity | undefined;
   token: () => string | undefined;
   isActive: () => boolean;
+  /** The app has disconnected on purpose (sign-out): waiting calls are dropped. */
+  isStopped?: () => boolean;
   /** Rows saved on this device for the current identity, when the app turned it on. */
   deviceCache?: (table: string) => DeviceCache | undefined;
 }

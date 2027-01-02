@@ -5,6 +5,7 @@ import { createLink } from "./link";
 import { SpacetimeLinkProvider } from "./linkProvider";
 import { useLink } from "./solid";
 import { useTable } from "./useTable";
+import { useReducer } from "./useReducer";
 import { useConnectionStatus } from "./useConnectionStatus";
 import { fakeBuilders } from "./testLink";
 
@@ -96,6 +97,63 @@ describe("SpacetimeLinkProvider", () => {
     expect(rows().map((r) => r.name)).toEqual(["a", "b"]);
     dispose();
     link.stop();
+    vi.useRealTimers();
+  });
+});
+
+describe("useReducer over a link", () => {
+  const reducer = { name: "add", accessorName: "add", params: {}, paramsType: {} };
+  const mountReducer = () => {
+    const { server, link } = setup();
+    let add!: (...p: any[]) => Promise<void>;
+    const dispose = createRoot((done) => {
+      createComponent(SpacetimeLinkProvider, {
+        link,
+        get children() {
+          add = useReducer(reducer) as typeof add;
+          return null;
+        },
+      });
+      return done;
+    });
+    return { server, link, dispose, add: (...p: any[]) => add(...p) };
+  };
+
+  test("a call made while offline is sent once, when the link comes back", async () => {
+    vi.useFakeTimers();
+    const s = mountReducer();
+    s.link.start();
+    await vi.advanceTimersByTimeAsync(0);
+    s.server.last().fail("no");
+    const calls: unknown[] = [];
+    let done = false;
+    void s.add("x").then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(1_000);
+    Object.assign(s.server.last().connection, { reducers: { add: async (p: unknown) => void calls.push(p) } });
+    s.server.last().connect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect([calls, done]).toEqual([["x"], true]);
+    s.dispose();
+    s.link.stop();
+    vi.useRealTimers();
+  });
+
+  test("stopping rejects what was still waiting, so it is not sent after the next sign-in", async () => {
+    vi.useFakeTimers();
+    const s = mountReducer();
+    s.link.start();
+    const waiting = s.add("x").catch((e: Error) => e.message);
+    s.link.stop();
+    expect(await waiting).toBe("not connected");
+    const calls: unknown[] = [];
+    s.link.start();
+    await vi.advanceTimersByTimeAsync(0);
+    Object.assign(s.server.last().connection, { reducers: { add: async (p: unknown) => void calls.push(p) } });
+    s.server.last().connect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toEqual([]);
+    s.dispose();
+    s.link.stop();
     vi.useRealTimers();
   });
 });

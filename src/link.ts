@@ -17,7 +17,7 @@ export interface LinkOptions<C extends DbConnectionImpl<any>> {
   /** Subscribed on each connection; "live" then waits for the answer. */
   tables?: readonly unknown[];
   retryMs?: readonly number[];
-  /** An attempt that takes longer than this is dropped and retried. */
+  /** Getting a token and connecting may take this long before the attempt is dropped and retried. */
   attemptTimeoutMs?: number;
   /** Calls `wake` when the app is back on screen; returns how to stop. `false` turns it off. */
   onReturn?: ((wake: () => void) => () => void) | false;
@@ -129,7 +129,6 @@ export function createLink<C extends DbConnectionImpl<any>>(options: LinkOptions
       if (current()) retry(why);
     };
     const live = () => {
-      clearTimeout(timer);
       failures = 0;
       lastError = undefined;
       set("live");
@@ -146,6 +145,8 @@ export function createLink<C extends DbConnectionImpl<any>>(options: LinkOptions
         .withToken(fresh)
         .onConnect((c: any, who: Identity, issued: string) => {
           if (!current()) return;
+          // Connected: a large first subscription may take as long as it takes.
+          clearTimeout(timer);
           identity = who;
           token = issued;
           if (options.tables?.length) {

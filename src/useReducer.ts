@@ -1,3 +1,4 @@
+import { createEffect, onCleanup, untrack } from "solid-js";
 import { useSpacetimeDBContext } from "./provider";
 import type { ParamsType } from "spacetimedb";
 
@@ -41,6 +42,28 @@ export function useReducer<RD extends ReducerDef>(
     reject: (e: any) => void;
   }> = [];
 
+  /** Send what was waiting, oldest first. */
+  const flush = (conn: any) => {
+    for (const item of queue.splice(0)) {
+      conn.reducers[reducerName](...item.params).then(item.resolve, item.reject);
+    }
+  };
+  const abandon = () => {
+    for (const item of queue.splice(0)) item.reject(new Error("not connected"));
+  };
+
+  // Waiting calls go out as soon as there is a connection, without needing another call.
+  createEffect(() => {
+    const active = ctx.isActive();
+    const stopped = ctx.isStopped?.() ?? false;
+    untrack(() => {
+      const conn = ctx.getConnection();
+      if (stopped) abandon();
+      else if (active && conn) flush(conn);
+    });
+  });
+  onCleanup(abandon);
+
   return ((...params: any[]) => {
     const conn = ctx.getConnection();
     if (!conn) {
@@ -49,16 +72,7 @@ export function useReducer<RD extends ReducerDef>(
       });
     }
 
-    // Flush any queued calls
-    if (queue.length > 0) {
-      const pending = queue.splice(0);
-      const reducerFn = (conn.reducers as any)[reducerName];
-      for (const item of pending) {
-        reducerFn(...item.params).then(item.resolve, item.reject);
-      }
-    }
-
-    const reducerFn = (conn.reducers as any)[reducerName];
-    return reducerFn(...params);
+    flush(conn);
+    return (conn.reducers as any)[reducerName](...params);
   }) as (...params: ParamsType<RD>) => Promise<void>;
 }

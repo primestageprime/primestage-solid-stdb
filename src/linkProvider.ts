@@ -40,6 +40,7 @@ export function SpacetimeLinkProvider(props: SpacetimeLinkProviderProps): JSX.El
       identity,
       token,
       isActive: () => status() === "live",
+      isStopped: () => status() === "off",
     },
     get children() {
       return props.children;
