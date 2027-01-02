@@ -86,8 +86,8 @@ describe("usePagedTable", () => {
     });
     await settle();
     expect(server.subs.length).toBe(1);
-    expect(server.subs[0].length).toBe(2);
-    expect(server.subs[0][0]).toContain('"version" = 5');
+    expect(server.subs[0].length).toBe(3);
+    expect(server.subs[0][0]).toContain('"version" = 6');
 
     server.answer({ pageId: 1, version: 5 }, { pageId: 1, version: 4 }, { pageId: 2, version: 5 });
     await settle();
@@ -105,11 +105,12 @@ describe("usePagedTable", () => {
     await settle();
     expect(list.rows().map((r: any) => r.version)).toEqual([5, 4, 3, 2]);
 
+    // Version 6 is already watched: its row shows as it lands, and the head rising asks only for 7.
+    server.insert({ pageId: 1, version: 6 });
     setHead(6);
     await settle();
     expect(server.subs[2]).toHaveLength(1);
-    server.answer({ pageId: 1, version: 6 });
-    await settle();
+    expect(server.subs[2][0]).toContain('"version" = 7');
     expect(list.rows().map((r: any) => r.version)).toEqual([6, 5, 4, 3, 2]);
     dispose();
   });

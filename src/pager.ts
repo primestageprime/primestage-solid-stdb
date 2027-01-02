@@ -4,6 +4,9 @@
 // Why numbers: SpacetimeDB 2.19 uses an index for exact matches only, and has no LIMIT. A range query reads the
 // whole table, so a page is one exact-match query per position, over an index on (list, position). Each page keeps
 // its own subscription, so loaded rows stay live and nothing is re-sent when the next page is asked for.
+//
+// The position after the head is always subscribed too. A new row then arrives with the same update that raises the
+// head, so a reader never sees the new head without its row.
 
 export interface PagerOptions {
   pageSize: number;
@@ -45,15 +48,14 @@ export const positions = (low: number, high: number): number[] =>
 export function createPager(options: PagerOptions): Pager {
   const size = Math.max(1, options.pageSize);
   const ends: (() => void)[] = [];
-  let top = 0;
+  let top = -1; // no head yet
   let floor = 0;
   let pending = 0;
-  let known = false;
   let ready = false;
   let failed = false;
   let disposed = false;
 
-  const state = (): PagerState => ({ head: top, lowest: floor, loading: pending > 0, ready, hasMore: floor > 1, failed });
+  const state = (): PagerState => ({ head: Math.max(0, top), lowest: floor, loading: pending > 0, ready, hasMore: floor > 1, failed });
   const notify = () => options.changed?.(state());
 
   /** Subscribe to `low..high`; `undo` puts the bounds back if the server refuses. */
@@ -89,20 +91,13 @@ export function createPager(options: PagerOptions): Pager {
 
   return {
     head(position) {
-      if (disposed) return;
-      if (position <= top) {
-        if (!known && position === 0) {
-          known = ready = true;
-          notify();
-        }
-        return;
-      }
-      known = true;
+      if (disposed || position <= top) return;
       const [before, beforeFloor] = [top, floor];
-      const low = before === 0 ? Math.max(1, position - size + 1) : before + 1;
+      const first = before < 0;
+      const low = first ? Math.max(1, position - size + 1) : before + 2;
       top = position;
-      if (floor === 0) floor = low;
-      load(low, position, () => {
+      if (first) floor = low;
+      load(low, position + 1, () => {
         top = before;
         floor = beforeFloor;
       });

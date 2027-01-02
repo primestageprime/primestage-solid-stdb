@@ -34,7 +34,7 @@ describe("createPager", () => {
   test("the first head asks for the newest page only", () => {
     const s = fakeServer();
     s.pager.head(147);
-    expect(s.asked()).toEqual(["q147 q146 q145"]);
+    expect(s.asked()).toEqual(["q148 q147 q146 q145"]);
     expect(s.pager.state()).toMatchObject({ lowest: 145, head: 147, loading: true, hasMore: true, ready: false });
     s.answer();
     expect(s.pager.state()).toMatchObject({ loading: false, ready: true });
@@ -43,15 +43,18 @@ describe("createPager", () => {
   test("a short list is one page with nothing after it", () => {
     const s = fakeServer();
     s.pager.head(2);
-    expect(s.asked()).toEqual(["q2 q1"]);
+    expect(s.asked()).toEqual(["q3 q2 q1"]);
     expect(s.pager.state().hasMore).toBe(false);
   });
 
-  test("an empty list asks for nothing and is ready", () => {
+  test("an empty list watches for its first row", () => {
     const s = fakeServer();
     s.pager.head(0);
-    expect(s.asked()).toEqual([]);
-    expect(s.pager.state()).toMatchObject({ ready: true, loading: false, hasMore: false });
+    expect(s.asked()).toEqual(["q1"]);
+    s.answer();
+    expect(s.pager.state()).toMatchObject({ head: 0, ready: true, loading: false, hasMore: false });
+    s.pager.head(1);
+    expect(s.asked()).toEqual(["q1", "q2"]);
   });
 
   test("more() asks for the page below, down to 1", () => {
@@ -63,7 +66,7 @@ describe("createPager", () => {
     s.pager.more();
     s.answer();
     s.pager.more();
-    expect(s.asked()).toEqual(["q7 q6 q5", "q4 q3 q2", "q1"]);
+    expect(s.asked()).toEqual(["q8 q7 q6 q5", "q4 q3 q2", "q1"]);
     expect(s.pager.state().hasMore).toBe(false);
   });
 
@@ -76,21 +79,15 @@ describe("createPager", () => {
     expect(s.subs.length).toBe(2);
   });
 
-  test("a new row is asked for when the head rises, and only that row", () => {
+  test("the row after the head is already watched, so a rise asks only past it", () => {
     const s = fakeServer();
     s.pager.head(10);
     s.answer();
     s.pager.head(11);
     s.pager.head(11);
-    expect(s.asked()).toEqual(["q10 q9 q8", "q11"]);
-    expect(s.pager.state()).toMatchObject({ head: 11, lowest: 8 });
-  });
-
-  test("a head added to an empty list starts the first page", () => {
-    const s = fakeServer();
-    s.pager.head(0);
-    s.pager.head(1);
-    expect(s.asked()).toEqual(["q1"]);
+    s.pager.head(14);
+    expect(s.asked()).toEqual(["q11 q10 q9 q8", "q12", "q15 q14 q13"]);
+    expect(s.pager.state()).toMatchObject({ head: 14, lowest: 8 });
   });
 
   test("reach() loads everything down to a position, once", () => {
@@ -99,7 +96,7 @@ describe("createPager", () => {
     s.answer();
     s.pager.reach(14);
     s.pager.reach(16);
-    expect(s.asked()).toEqual(["q20 q19 q18", "q17 q16 q15 q14"]);
+    expect(s.asked()).toEqual(["q21 q20 q19 q18", "q17 q16 q15 q14"]);
     s.pager.reach(0);
     expect(s.subs.length).toBe(2);
   });

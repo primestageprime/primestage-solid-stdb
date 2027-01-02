@@ -56,12 +56,13 @@ export function usePagedTable<T extends TypedTableDef>(options: PagedTableOption
     const publish = () => {
       queued = false;
       if (disposed) return;
-      const { lowest, head } = pager!.state();
+      const { lowest } = pager!.state();
       const inList: [number, Row<T>][] = [];
       for (const row of table.iter() as Iterable<Row<T>>) {
         const at = options.positionOf(row);
         // Other subscriptions share the client cache: keep only what this list has loaded.
-        if (at !== undefined && lowest > 0 && at >= lowest && at <= head) inList.push([at, row]);
+        // No upper bound: a row past the head is the new one, here before the head is read.
+        if (at !== undefined && lowest > 0 && at >= lowest) inList.push([at, row]);
       }
       setRows(inList.sort((a, b) => b[0] - a[0]).map(([, row]) => row));
     };
