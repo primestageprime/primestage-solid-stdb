@@ -13,9 +13,10 @@ export default defineConfig({
   plugins: [solidPlugin(), dts({ insertTypesEntry: true })],
   build: {
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
+      // "pager" is its own entry: it imports nothing, so a Solid 2 app can take it alone.
+      entry: { index: resolve(__dirname, "src/index.ts"), pager: resolve(__dirname, "src/pager.ts") },
       formats: ["es"],
-      fileName: "index",
+      fileName: (_format, name) => `${name}.js`,
     },
     rollupOptions: {
       external: [

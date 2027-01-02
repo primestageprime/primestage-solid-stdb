@@ -17,3 +17,5 @@ export {
   type DeviceCache,
   type DeviceCacheOptions,
 } from "./deviceCache";
+export { usePagedTable, type PagedTableOptions } from "./usePagedTable";
+export { createPager, watchEnd, positions, NEAR_END_MARGIN, type Pager, type PagerOptions, type PagerState } from "./pager";

@@ -1,6 +1,6 @@
 {
   "name": "@primestage/solid-stdb",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -10,6 +10,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./pager": {
+      "types": "./dist/pager.d.ts",
+      "import": "./dist/pager.js",
+      "default": "./dist/pager.js"
     }
   },
   "files": [
