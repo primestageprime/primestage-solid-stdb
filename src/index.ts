@@ -10,3 +10,10 @@ export { useTable, type UseTableCallbacks } from "./useTable";
 export { useReducer } from "./useReducer";
 export { useIdentity } from "./useIdentity";
 export { useConnectionStatus } from "./useConnectionStatus";
+export { useSummaryThenDetail } from "./useSummaryThenDetail";
+export {
+  openDeviceCache,
+  clearDeviceCache,
+  type DeviceCache,
+  type DeviceCacheOptions,
+} from "./deviceCache";

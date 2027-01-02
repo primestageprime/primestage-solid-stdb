@@ -4,6 +4,12 @@ import {
   DbConnectionImpl,
 } from "spacetimedb";
 import type { Identity } from "spacetimedb";
+import {
+  clearDeviceCache,
+  openDeviceCache,
+  type DeviceCache,
+  type DeviceCacheOptions,
+} from "./deviceCache";
 
 export type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
@@ -13,6 +19,8 @@ export interface SpacetimeDBContextValue {
   identity: () => Identity | undefined;
   token: () => string | undefined;
   isActive: () => boolean;
+  /** Rows saved on this device for the current identity, when the app turned it on. */
+  deviceCache?: (table: string) => DeviceCache | undefined;
 }
 
 // Exported so tests can provide a fake connection without a real websocket.
@@ -32,6 +40,12 @@ export function useSpacetimeDBContext(): SpacetimeDBContextValue {
 export interface SpacetimeDbProviderProps {
   connectionBuilder: DbConnectionBuilder<any>;
   children: JSX.Element;
+  /**
+   * Keep each table's last rows on this device, so a second visit shows them
+   * (marked stale) before the server answers. Off by default. An app that turns
+   * it on calls `clearDeviceCache()` when the person signs out.
+   */
+  deviceCache?: boolean | DeviceCacheOptions;
 }
 
 /**
@@ -81,6 +95,25 @@ export function SpacetimeDbProvider(props: SpacetimeDbProviderProps): JSX.Elemen
   // Build initiates the connection
   connection = builder.build();
 
+  const options = props.deviceCache === true ? {} : props.deviceCache || undefined;
+  // Starting without a token means nobody is signed in here: leave nothing behind.
+  if (options && !(connection as DbConnectionImpl<any>).token) {
+    clearDeviceCache(options.storage, options.now);
+  }
+
+  // One cache per token: a first visit gets its token only once connected.
+  let opened: { token: string | undefined; cache: DeviceCache | undefined } | undefined;
+  const deviceCache = (table: string): DeviceCache | undefined => {
+    if (!options || options.exclude?.includes(table)) return undefined;
+    const current = connection?.token;
+    if (!opened || opened.token !== current) {
+      opened = { token: current, cache: openDeviceCache({ ...options, token: current }) };
+    }
+    return opened.cache;
+  };
+  // Open at mount, so a clear made from now on stops this cache's writes.
+  deviceCache("");
+
   onCleanup(() => {
     if (connection) {
       connection.disconnect();
@@ -98,6 +131,7 @@ export function SpacetimeDbProvider(props: SpacetimeDbProviderProps): JSX.Elemen
     identity,
     token,
     isActive,
+    deviceCache,
   };
 
   return (
