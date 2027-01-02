@@ -124,7 +124,10 @@ type MakeObserver = (callback: (entries: { isIntersecting: boolean }[]) => void)
 /** How far ahead of the end the next page is asked for. */
 export const NEAR_END_MARGIN = "400px";
 
-const browserObserver: MakeObserver = (callback) => new IntersectionObserver(callback, { rootMargin: NEAR_END_MARGIN });
+// `rootMargin` widens the window's edge and `scrollMargin` a scrolling pane's; browsers without the second still
+// load the page once the end is in view.
+const browserObserver: MakeObserver = (callback) =>
+  new IntersectionObserver(callback, { rootMargin: NEAR_END_MARGIN, scrollMargin: NEAR_END_MARGIN } as IntersectionObserverInit);
 
 /** Call `near` when `end` (an element after the last row) comes close to view. An observer reports changes only, so
  *  call `recheck` after a page arrives: an end that is still in view then fires again. */
