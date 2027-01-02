@@ -10,11 +10,12 @@ import { resolve } from "path";
 // fork the Solid context. solid-js / spacetimedb stay external so the host app
 // provides a single shared instance of each.
 export default defineConfig({
-  plugins: [solidPlugin(), dts({ insertTypesEntry: true })],
+  plugins: [solidPlugin(), dts({ insertTypesEntry: true, exclude: ["src/**/*.test.ts", "src/testLink.ts", "src/testStorage.ts"] })],
   build: {
     lib: {
-      // "pager" is its own entry: it imports nothing, so a Solid 2 app can take it alone.
-      entry: { index: resolve(__dirname, "src/index.ts"), pager: resolve(__dirname, "src/pager.ts") },
+      // "pager" and "link" are their own entries: they import no framework, so a Solid 2 app can take them
+      // alone. "solid" is the adapter both Solid versions share.
+      entry: { index: resolve(__dirname, "src/index.ts"), pager: resolve(__dirname, "src/pager.ts"), link: resolve(__dirname, "src/link.ts"), solid: resolve(__dirname, "src/solid.ts") },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,
     },

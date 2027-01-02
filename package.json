@@ -1,6 +1,6 @@
 {
   "name": "@primestage/solid-stdb",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -15,6 +15,16 @@
       "types": "./dist/pager.d.ts",
       "import": "./dist/pager.js",
       "default": "./dist/pager.js"
+    },
+    "./link": {
+      "types": "./dist/link.d.ts",
+      "import": "./dist/link.js",
+      "default": "./dist/link.js"
+    },
+    "./solid": {
+      "types": "./dist/solid.d.ts",
+      "import": "./dist/solid.js",
+      "default": "./dist/solid.js"
     }
   },
   "files": [
@@ -28,7 +38,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.0",
+    "solid-js": "^1.9.0 || ^2.0.0",
     "spacetimedb": ">=2.1.0"
   },
   "devDependencies": {
@@ -39,7 +49,7 @@
     "vite-plugin-dts": "^5.0.3",
     "vite-plugin-solid": "^2.11.12",
     "vitest": "^5.1.2",
-    "spacetimedb": "2.1.0"
+    "spacetimedb": "2.12.0"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

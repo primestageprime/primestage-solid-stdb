@@ -16,6 +16,17 @@ export interface PagedTableOptions<T extends TypedTableDef> {
   pageSize?: number;
 }
 
+export interface PagedTable<Row> {
+  rows: Accessor<readonly Row[]>;
+  state: Accessor<PagerState>;
+  hasMore: () => boolean;
+  isReady: () => boolean;
+  loadMore: () => void;
+  reach: (position: number) => void;
+  /** Ref for an element after the last row. */
+  end: (element: Element) => void;
+}
+
 const DEFAULT_PAGE_SIZE = 50;
 const EMPTY: PagerState = { head: 0, lowest: 0, loading: false, ready: false, hasMore: false, failed: false };
 
@@ -35,7 +46,7 @@ const EMPTY: PagerState = { head: 0, lowest: 0, loading: false, ready: false, ha
  * ```
  * Give a new component per list: `queryFor` and `positionOf` are read once.
  */
-export function usePagedTable<T extends TypedTableDef>(options: PagedTableOptions<T>) {
+export function usePagedTable<T extends TypedTableDef>(options: PagedTableOptions<T>): PagedTable<Row<T>> {
   const ctx = useSpacetimeDBContext();
   const [rows, setRows] = createSignal<readonly Row<T>[]>([]);
   const [state, setState] = createSignal<PagerState>(EMPTY);
